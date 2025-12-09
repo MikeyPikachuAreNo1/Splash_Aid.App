@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Splash Aid Mobile App</title>
+
+<style>
+    :root {
+        --accent: #0ea5a0;
+        --muted: #6b7280;
+        --bg: #f1f5f9;
+    }
+    body {
+        margin: 0;
+        font-family: system-ui, Arial;
+        background: var(--bg);
+    }
+    header {
+        background: linear-gradient(135deg, #0ea5a0, #06b6d4);
+        padding: 14px;
+        color: white;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .toggle button {
+        background: rgba(255,255,255,0.2);
+        border: 0;
+        padding: 8px 14px;
+        border-radius: 8px;
+        color: white;
+        margin-left: 6px;
+        font-weight: bold;
+    }
+    .container {
+        padding: 16px;
+    }
+    .card {
+        background: white;
+        padding: 14px;
+        border-radius: 12px;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.07);
+        margin-bottom: 14px;
+    }
+    label {
+        font-size: 14px;
+        color: var(--muted);
+        margin-bottom: 4px;
+        display: block;
+    }
+    input, textarea, select {
+        width: 100%;
+        padding: 10px;
+        border-radius: 8px;
+        border: 1px solid #d5d5d5;
+        margin-bottom: 10px;
+    }
+    button {
+        padding: 10px 14px;
+        border-radius: 10px;
+        border: 0;
+        font-weight: bold;
+    }
+    .primary {
+        background: var(--accent);
+        color: white;
+    }
+    .ghost {
+        background: white;
+        border: 1px solid #ccc;
+    }
+    .movement-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px;
+        border: 1px dashed #ddd;
+        border-radius: 10px;
+        margin-bottom: 8px;
+    }
+    .movement-item img {
+        width: 60px;
+        height: 50px;
+        object-fit: cover;
+        border-radius: 6px;
+    }
+    .seq-badge {
+        padding: 8px 10px;
+        background: #e5e7eb;
+        border-radius: 10px;
+        margin: 4px;
+        display: inline-block;
+        font-weight: bold;
+    }
+</style>
+
+</head>
+<body>
+
+<header>
+    <div style="font-size: 18px; font-weight: bold;">SplashAid</div>
+    <div class="toggle">
+        <button id="coachBtn">Coach</button>
+        <button id="swimmerBtn">Swimmer</button>
+    </div>
+</header>
+
+<div class="container">
+
+<!-- COACH VIEW -->
+<div id="coachView">
+
+    <div class="card">
+        <h3>Sign Language Tutorial</h3>
+
+        <a href="https://mikeypikachuareno1.github.io/SplashAid/page-5a.html" 
+           target="_blank"
+           style="display:inline-block; padding:8px 14px; background:#5dbfc9; color:white; border-radius:6px; text-decoration:none;">
+            Open Sign Language Tutorial Link
+        </a>
+
+        <div id="signResults" class="muted"></div>
+    </div>
+
+</div>
+
+
+    <div class="card">
+        <h3>Add Movement</h3>
+        <label>Movement Name</label>
+        <input id="moveName">
+
+        <label>Image</label>
+        <input type="file" id="moveImg" accept="image/*">
+
+        <button class="primary" onclick="addMovement()">Add</button>
+    </div>
+
+    <div class="card">
+        <h3>Movement Library</h3>
+        <!-- Clear button added here -->
+        <button class="ghost" onclick="clearAllMovements()" style="margin-bottom:10px">Clear All Movements</button>
+        <div id="library"></div>
+    </div>
+
+    <div class="card">
+        <h3>Create Class</h3>
+        <label>Class Name</label>
+        <input id="className">
+
+        <label>Training Date (Tomorrow)</label>
+        <input type="date" id="trainDate">
+
+        <h4>Select Movements</h4>
+        <div id="libraryForSelect"></div>
+
+        <h4>Sequence Preview</h4>
+        <!-- Clear button added near sequence preview as requested -->
+        <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px;">
+            <div id="sequence"></div>
+            <div style="margin-left:auto;">
+                <button class="ghost" onclick="clearSequence()">Clear Sequence</button>
+                <button class="ghost" onclick="clearAllMovements()" style="margin-left:8px">Clear All Movements</button>
+            </div>
+        </div>
+
+        <button class="primary" onclick="publishClass()">Publish</button>
+    </div>
+
+    <div class="card">
+        <h3>Announcements</h3>
+        <textarea id="announceText" placeholder="Write announcement…"></textarea>
+        <button class="primary" onclick="sendAnnouncement()">Send</button>
+    </div>
+
+</div>
+
+<!-- SWIMMER VIEW -->
+<div id="swimmerView" style="display:none">
+
+    <div class="card">
+        <h3>Announcements</h3>
+        <button class="ghost" onclick="clearAllAnnouncements()" style="margin-bottom:10px">Clear All Announcements</button>
+        <div id="swimAnnouncements"></div>
+    </div>
+
+    <div class="card">
+        <h3>Tomorrow’s Training Class</h3>
+        <div id="tomorrowClass"></div>
+    </div>
+
+</div>
+
+</div>
+
+<script>
+/* -------------------------
+   BASIC DATA STORAGE
+--------------------------*/
+let state = JSON.parse(localStorage.getItem("deaf")) || {
+    movements: [],
+    classes: [],
+    announcements: []
+};
+
+function saveState() {
+    localStorage.setItem("deaf", JSON.stringify(state));
+}
+
+// ---- add these element references right after saveState() ----
+const moveName = document.getElementById("moveName");
+const moveImg = document.getElementById("moveImg");
+const library = document.getElementById("library");
+const libraryForSelect = document.getElementById("libraryForSelect");
+const sequence = document.getElementById("sequence");
+const swimAnnouncements = document.getElementById("swimAnnouncements");
+const tomorrowClass = document.getElementById("tomorrowClass");
+const className = document.getElementById("className");
+const trainDate = document.getElementById("trainDate");
+const announceText = document.getElementById("announceText");
+const coachBtn = document.getElementById("coachBtn");
+const swimmerBtn = document.getElementById("swimmerBtn");
+const coachView = document.getElementById("coachView");
+const swimmerView = document.getElementById("swimmerView");
+// --------------------------------------------------------------
+
+/* -------------------------
+    MOVEMENTS
+--------------------------*/
+async function addMovement() {
+    let name = moveName.value.trim();
+    if (!name) return alert("Enter movement name");
+
+    let imgFile = moveImg.files[0];
+    let imgData = "";
+
+    if (imgFile) {
+        imgData = await fileToData(imgFile);
+    }
+
+    state.movements.push({
+        id: Date.now(),
+        name,
+        img: imgData
+    });
+
+    saveState();
+    moveName.value = "";
+    moveImg.value = "";
+    render();
+}
+
+function fileToData(file) {
+    return new Promise(res => {
+        let reader = new FileReader();
+        reader.onload = e => res(e.target.result);
+        reader.readAsDataURL(file);
+    });
+}
+
+/* -------------------------
+    CLASS CREATION
+--------------------------*/
+let sequenceList = [];
+
+function addToSequence(id) {
+    let m = state.movements.find(x => x.id === id);
+    if (!m) return;
+    sequenceList.push(m);
+    renderSequence();
+}
+
+function clearSequence() {
+    sequenceList = [];
+    renderSequence();
+}
+
+function publishClass() {
+    if (sequenceList.length === 0) return alert("Add movements first");
+
+    state.classes.push({
+        id: Date.now(),
+        name: className.value,
+        date: trainDate.value,
+        sequence: sequenceList
+    });
+
+    // auto announcement
+    state.announcements.unshift({
+        id: Date.now(),
+        text: `New class published: ${className.value}`,
+        date: new Date().toLocaleString()
+    });
+
+    saveState();
+    alert("Class published!");
+    sequenceList = [];
+    render();
+}
+
+/* -------------------------
+    ANNOUNCEMENTS
+--------------------------*/
+function sendAnnouncement() {
+    if (!announceText.value.trim()) return;
+
+    state.announcements.unshift({
+        id: Date.now(),
+        text: announceText.value,
+        date: new Date().toLocaleString()
+    });
+
+    saveState();
+    announceText.value = "";
+    render();
+}
+
+// SWIMMER clears their own view (not coach data)
+function clearAllAnnouncements() {
+    document.getElementById("swimAnnouncements").innerHTML =
+        "<p style='color:gray'>All cleared.</p>";
+}
+
+/* -------------------------
+    CLEAR ALL MOVEMENTS
+--------------------------*/
+function clearAllMovements() {
+    // confirm with the user to avoid accidental deletion
+    if (!confirm("Are you sure you want to delete ALL movements and clear the sequence?")) return;
+
+    state.movements = [];
+    sequenceList = [];
+    saveState();
+    render();
+}
+
+/* -------------------------
+    RENDER
+--------------------------*/
+function render() {
+    // movement library
+    library.innerHTML = "";
+    libraryForSelect.innerHTML = "";
+
+    state.movements.forEach(m => {
+        let block = `
+            <div class="movement-item">
+                <img src="${m.img || ""}">
+                <div>${m.name}</div>
+            </div>`;
+
+        library.innerHTML += block;
+
+        let selectBlock = document.createElement("div");
+        selectBlock.className = "movement-item";
+        selectBlock.innerHTML = `<img src="${m.img}"><div>${m.name}</div>`;
+        selectBlock.onclick = () => addToSequence(m.id);
+        libraryForSelect.appendChild(selectBlock);
+    });
+
+    // sequence
+    renderSequence();
+
+    // announcements
+    swimAnnouncements.innerHTML = "";
+    state.announcements.forEach(a => {
+        swimAnnouncements.innerHTML += `
+            <div class="card" style="margin-bottom:8px">
+                <b>${a.text}</b><br>
+                <span style="color:gray;font-size:12px">${a.date}</span>
+            </div>`;
+    });
+
+    // tomorrow class
+    let tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    let tomorrowStr = tomorrow.toISOString().split("T")[0];
+
+    let cls = state.classes.find(c => c.date === tomorrowStr);
+
+    if (!cls) {
+        tomorrowClass.innerHTML = "<p>No class assigned.</p>";
+    } else {
+        tomorrowClass.innerHTML = `<h4>${cls.name}</h4>`;
+
+        cls.sequence.forEach(m => {
+            tomorrowClass.innerHTML += `
+                <div class="movement-item">
+                    <img src="${m.img}">
+                    <div>${m.name}</div>
+                </div>`;
+        });
+    }
+}
+
+function renderSequence() {
+    sequence.innerHTML = "";
+    sequenceList.forEach((m, i) => {
+        sequence.innerHTML += `<div class="seq-badge">${i + 1}. ${m.name}</div>`;
+    });
+}
+
+/* -------------------------
+    ROLE SWITCH
+--------------------------*/
+coachBtn.onclick = () => {
+    coachView.style.display = "block";
+    swimmerView.style.display = "none";
+};
+
+swimmerBtn.onclick = () => {
+    coachView.style.display = "none";
+    swimmerView.style.display = "block";
+};
+
+render();
+</script>
+
+</body>
+</html>
